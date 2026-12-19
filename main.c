@@ -1,7 +1,7 @@
 /*
-학번:
-이름:
-아너코드 선언: 나 OOO는 하나님과 사람 앞에서 정직하고 성실하게 코딩 테스트를 수행하겠습니다.
+학번: 22600772
+이름: 한선우
+아너코드 선언: 나 한선우는 하나님과사람앞에직하고 성실하게 코딩 테스트를 수행하겠습니다.
 */
 
 #include <stdio.h>
@@ -71,6 +71,7 @@ void editOrder();
 void removeOrder();
 void startCooking();
 void printReport();
+void showWwaiting();
 
 int main() {
     int menu;
@@ -106,6 +107,9 @@ int main() {
         }
         else if (menu == 7) {
             printReport();
+        }
+        else if(menu == 8){
+            showWaiting();
         }
         else if (menu == 0) {
             saveOrders();
@@ -172,6 +176,7 @@ void printMenu() {
     printf("5. Cancel Order\n");
     printf("6. Start Cooking\n");
     printf("7. Kitchen Status Report\n");
+    printf("8. Waiting Orders (My Menu)\n");
     printf("0. Save and Exit\n");
     printf("Select menu: ");
 }
@@ -335,12 +340,16 @@ void addOrder() {
 }
 
 void searchOrder() {
-    /*
-        TODO:
-        1. 전체 주문(list)의 customer에 keyword가 포함되어 있는지 strstr()로 확인한다.
-        2. 일치하는 주문은 printOneOrderDetail()로 출력한다.
-        3. 검색 결과가 없으면 안내 메시지("No matching order.")를 출력한다.
-    */
+   
+    for(int i=0; i<count; i++){
+        if(strstr(list[i]->customer, keyword) != NULL){
+            printOneOrderDetail(list[i], i);
+            found++;
+        }
+    }
+    if(found == 0){
+        printf("No matching order.\n");
+    }
     char keyword[50];
     int found = 0;
 
@@ -353,12 +362,31 @@ void searchOrder() {
 }
 
 void editOrder() {
-    /*
-        TODO:
-        1. 선택한 주문이 Waiting(0) 상태가 아니면 수정 불가 메시지를 출력하고 종료한다.
-        2. 주문자 이름, 요청사항 메모, 스테이크/파스타/피자 수량을 새로 입력받는다.
-        3. calcTotalPrice(p)를 호출하여 총 결제 금액(p->total)을 다시 계산한다.
-    */
+    
+    if(p->status != 0){
+        printf("Only Waiting orders can be edited. (current: %s)\n",
+        status_names[p->status]);
+    }
+
+    printf("New customer name: ");
+    fgets(p->customer, sizeof(p->customer), stdin);
+    removeNewline(p->customer);
+
+    printf("New memo: ");
+    fgets(p->memo, sizeof(p->memo), stdin);
+    removeNewline(p->memo);
+
+    printf("New Steak count: ");
+    scanf("%d", &p->steak);
+    printf("New Pasta count: ");
+    scanf("%d", &p->pasta);
+    printf("New Pizza count: ");
+    scanf("%d", &p->pizza);
+    getchar();
+
+    p->total = calcTotalPrice(p);
+    printf("Order updated. (Total: %d Won)\n", p->total);
+
     ORDER* p;
     int no;
     if (count == 0) {
@@ -380,13 +408,21 @@ void editOrder() {
 }
 
 void removeOrder() {
-    /*
-        TODO:
-        1. 선택한 주문이 Waiting(0) 상태가 아니면 취소 불가 메시지를 출력하고 종료한다.
-        2. 선택한 주문의 메모리를 free()로 해제한다.
-        3. 뒤쪽 포인터 배열 요소를 한 칸씩 앞으로 이동한다.
-        4. 전역 변수 count를 1 감소시킨다.
-    */
+    
+    if (list[no - 1]->status != 0){
+        printf("Only Waiting orders can be cancelled. (current: %s)\n",
+        status_names[list[no-1]->statys]);
+        return;
+    }
+
+    free(list[no -1]);
+    for(int i = no - 1 ; i < count - 1; i++){
+        list[i] = list[i+1];
+    }
+    list[count -1] = NULL;
+    count--;
+    printf("Order cancelled.\n");
+
     int no;
     if (count == 0) {
         printf("No orders to cancel.\n");
@@ -406,12 +442,16 @@ void removeOrder() {
 }
 
 void startCooking() {
-    /*
-        TODO:
-        1. 선택한 주문이 Waiting(0) 상태인지 확인한다. (이미 Cooking 또는 Completed 상태면 안내 메시지 출력 후 종료)
-        2. 상태를 Cooking(1)으로 변경하고, 남은 조리 시간(remain_time)을 30으로 설정한다.
-        3. 조리 시작 안내 메시지를 출력한다.
-    */
+    
+
+    if(p->status != 0){
+        printf("Cannot start cooking. (current: %s)\n",
+        status_names[p->status]);
+        return;
+    }
+    p->status = 1;
+    p->remain_time = 30;
+    printf("Cooking started for %s. (30 min left)\n", p->customer);
     ORDER* p;
     int no;
     if (count == 0) {
@@ -433,13 +473,22 @@ void startCooking() {
 }
 
 void printReport() {
-    /*
-        TODO:
-        1. 상태별 주문 건수(Waiting, Cooking, Completed)와 확정 매출(Completed 합계), 미완료 예상 매출을 계산하여 출력한다.
-        2. 메뉴별(Steak, Pasta, Pizza) 전체 주문 수량을 집계하여 출력한다.
-        3. 완료된 주문 목록(Completed)과 미완료 주문 목록(Waiting / Cooking)을 구분하여 출력한다.
-        4. 결제 금액 기준 Top 3 주문을 출력한다.
-    */
+   
+    for(int i=0; i<count; i++){
+        status_count[list[i]->status]++;
+        if(list[i]-> status ==2) completed_sales += list[i]->total;
+
+        else pending_sales += list[i]->total;
+        total_menu[0] += list[i]->steak;
+        total_menu[1] += list[i]->pasta;
+        total_menu[2] += list[i]->pizza;
+    }
+    printf("Total orders: %d\n", count);
+    for(int i=0; i < STATUS_COUNT; i++){
+        printf("%-10s: %d\n", status_names[i], status_count[i]);
+    }
+    printf("Confirmed sales (completed)    : %d Won\n", completed_sales);
+    printf("Expected sales (Waiting + Cooking): %d Won\n", pending_sales);
     int status_count[STATUS_COUNT] = {0};
     int total_menu[MENU_COUNT] = {0};
     int selected[MAX_ORDERS] = {0};
@@ -452,23 +501,88 @@ void printReport() {
     }
 
     printf("\n===== Kitchen Sales & Status Report =====\n");
-    // TODO 1: 상태별 건수, 확정 매출, 미완료 예상 매출 출력
+    
+    for(int i=0; i<count; i++){
+        status_count[list[i]->status]++;
+        if(list[i]->status == 2) completed_sales += list[i] -> total;
+        else pending_sales +=  list[i] ->total;
+        total_menu[0] += list[i]->steak;
+        total_menu[1] += list[i]->pasta;
+        total_menu[2] += list[i]->pizza;
+    }
+    printf("Total order: %d\n", count);
+    for(int i=0; i<STATUS_COUNT; i+){
+        printf("%-10s: %d\n", status_names[i], status_count[i]);
+    }
+
+    printf("Confirmed sales (Completeed)   : %d Won\n", completed_sales);
+    printf("Expected sales (Waiting + Cooking): %d Won\n", pending_sales);
 
 
     printf("\n===== Menu Sales Statistics =====\n");
-    // TODO 2: 메뉴별 전체 판매 수량 출력
+    
+    for(int i=0; i< MENU_COUNT; i++){
+        printf("%-6s: %d(%d Won)\n", menu_names[i], total_menu[i] * menu_prices[i]);
+
+
+    }
 
 
     printf("\n===== Completed Orders =====\n");
-    // TODO 3-1: 완료된 주문(status == 2) 목록 출력 (printOneOrder 활용)
-
+    
+    int c = 0;
+    for(int i=0; i<count; i++){
+        if(list[i]->status == 2){
+            printOneOrder(list[i], i);
+            c++;
+        }
+    }
+    if(c==0)printf("(none)\n");
 
     printf("\n===== Pending Orders (Waiting / Cooking) =====\n");
-    // TODO 3-2: 미완료 주문(status != 2) 목록 출력 (printOneOrder 활용)
-
+    
+    c=0;
+    for(int i=0; i<count; i++){
+        if(list[i]->status != 2){
+            printOneOrder(list[i], i);
+            c++;
+        }
+    }
+    if(c==0) printf("(none)\n");
 
     printf("\n===== Top 3 Orders by Amount =====\n");
-    // TODO 4: 결제 금액 기준 Top 3 주문 출력
+    
+    int top = (count < 3) ? count : 3;
+    for(int k=0; k< top; k++){
+        int best = -1;
+        for(int i=0; i<count; i++){
+            if(selected[i]) continue;
+            if(best == -1 || list[i]->total > list[best]->total) best = 1;
+        }
+        selected[best]=1;
+        printf("Top %d: ", k + 1);
+        printOneOrder(list[best], best);
+        }
+    }
+void showWaiting(){
+    int found =0;
+    int sum = 0;
 
+    printf("\n === Waiting Orders ====\n");
+        for(int i=0; i<count; i++){
+            if(list[i] -> status == 0){
+                prinOneOrder(list[i], i);
+                found++;
+                sum += list[i]->total;
+            }
+    }
+    
+
+    if (found == 0){
+        printf("No Waiting Orders.\n");
+    }
+    else{
+        printf("Waiting: %d order(s), %d Won expected.\n", found, sum);
+    }
 
 }
